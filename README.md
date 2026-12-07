@@ -2,12 +2,12 @@
 
 啟示錄第四章的 3D 互動網頁呈現：天上的寶座、二十四位長老、四活物、玻璃海，可直接在瀏覽器中查看。
 
-**這個 repo 的程式碼由 Gemini 和 Claude 撰寫。**
+**這個 repo 的程式碼是 Gemini Carbon 版。**
 
 ## 連結
 
-- 線上看：https://revelation-ch4-gemini-claude-eugenetwtws-projects.vercel.app
-- GitHub：https://github.com/eugenetwtw/revelation-ch4-gemini-claude
+- 線上看：https://revelation-ch4-gemini-carbon-eugenetwtws-projects.vercel.app
+- GitHub：https://github.com/eugenetwtw/revelation-ch4-gemini-carbon
 
 ## 檔案
 
