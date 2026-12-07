@@ -1,0 +1,2636 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>啟示錄第四章 — 天上寶座的異象 3D 互動導覽</title>
+  <style>
+    :root {
+      --bg-panel: rgba(8, 13, 26, 0.76);
+      --bg-panel-strong: rgba(10, 16, 32, 0.9);
+      --gold: #f5d076;
+      --gold-bright: #ffe89e;
+      --gold-dim: rgba(245, 208, 118, 0.32);
+      --emerald: #34d399;
+      --crimson: #fb7185;
+      --crystal: #7dd3fc;
+      --text-main: #f8fafc;
+      --text-muted: #cbd5e1;
+      --border-glow: rgba(245, 208, 118, 0.28);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #030611;
+      color: var(--text-main);
+      font-family: "Noto Serif TC", "PingFang TC", "Hiragino Mincho ProN", "Microsoft JhengHei", serif;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+    }
+
+    /* Loading Overlay */
+    #loading-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: radial-gradient(circle at center, #0e1b38 0%, #030611 75%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.9s ease, visibility 0.9s ease;
+    }
+
+    #loading-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .loader-halo {
+      width: 88px;
+      height: 88px;
+      border-radius: 50%;
+      border: 2px solid rgba(52, 211, 153, 0.25);
+      border-top-color: var(--emerald);
+      border-right-color: var(--gold);
+      box-shadow: 0 0 32px rgba(52, 211, 153, 0.35), inset 0 0 22px rgba(245, 208, 118, 0.25);
+      animation: spin 1.6s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+      margin-bottom: 24px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .loader-title {
+      font-size: 1.55rem;
+      letter-spacing: 0.22em;
+      color: var(--gold-bright);
+      margin-bottom: 10px;
+      text-shadow: 0 0 20px rgba(245, 208, 118, 0.5);
+    }
+
+    .loader-sub {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+    }
+
+    /* 3D Floating Hotspots */
+    #labels-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .hotspot-label {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(8, 14, 28, 0.74);
+      border: 1px solid rgba(245, 208, 118, 0.42);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: var(--gold-bright);
+      font-size: 0.78rem;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55), 0 0 12px rgba(245, 208, 118, 0.16);
+      transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease, opacity 0.25s ease;
+    }
+
+    .hotspot-label:hover {
+      transform: translate(-50%, -50%) scale(1.08);
+      background: rgba(20, 32, 58, 0.92);
+      border-color: var(--gold-bright);
+      box-shadow: 0 0 20px rgba(245, 208, 118, 0.45);
+    }
+
+    .hotspot-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 8px var(--gold);
+    }
+
+    /* HUD Layout */
+    #hud {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 20px 24px;
+      transition: opacity 0.35s ease;
+    }
+
+    #hud.minimal .collapsible-ui {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .title-block {
+      pointer-events: auto;
+      background: var(--bg-panel-strong);
+      border: 1px solid var(--border-glow);
+      border-left: 3px solid var(--gold);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      padding: 11px 16px;
+      border-radius: 12px;
+      max-width: 390px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    .title-eyebrow {
+      font-size: 0.74rem;
+      letter-spacing: 0.24em;
+      color: var(--emerald);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .title-main {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--gold-bright);
+      letter-spacing: 0.1em;
+      margin-bottom: 4px;
+    }
+
+    .title-desc {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .top-actions {
+      pointer-events: auto;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .btn {
+      pointer-events: auto;
+      cursor: pointer;
+      background: var(--bg-panel);
+      color: var(--text-main);
+      border: 1px solid var(--border-glow);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      padding: 8px 13px;
+      border-radius: 9px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      letter-spacing: 0.05em;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    .btn:hover {
+      background: rgba(28, 42, 74, 0.88);
+      border-color: var(--gold);
+      color: var(--gold-bright);
+      transform: translateY(-1px);
+    }
+
+    .btn.active {
+      background: linear-gradient(135deg, rgba(16, 28, 54, 0.94), rgba(20, 48, 52, 0.92));
+      border-color: var(--gold);
+      color: var(--gold-bright);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45), 0 0 14px rgba(245, 208, 118, 0.28);
+    }
+
+    .btn-accent {
+      background: linear-gradient(135deg, rgba(120, 53, 15, 0.88), rgba(92, 38, 10, 0.9));
+      border-color: rgba(251, 191, 36, 0.72);
+      color: #fde68a;
+    }
+
+    .btn-accent:hover {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.5), rgba(180, 83, 9, 0.35));
+      box-shadow: 0 0 22px rgba(251, 191, 36, 0.4);
+    }
+
+    /* Center Worship Banner */
+    #worship-banner {
+      align-self: center;
+      margin-top: 4px;
+      margin-bottom: auto;
+      pointer-events: none;
+      text-align: center;
+      max-width: min(640px, 92vw);
+      padding: 10px 24px;
+      border-radius: 999px;
+      background: radial-gradient(ellipse at center, rgba(10, 20, 42, 0.94) 0%, rgba(6, 11, 24, 0.88) 100%);
+      border: 1px solid rgba(245, 208, 118, 0.6);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55), 0 0 28px rgba(245, 208, 118, 0.22);
+      opacity: 0;
+      transform: translateY(-8px);
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+
+    #worship-banner.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    #worship-banner .chant-speaker {
+      font-size: 0.76rem;
+      letter-spacing: 0.2em;
+      color: var(--emerald);
+      margin-bottom: 4px;
+    }
+
+    #worship-banner .chant-text {
+      font-size: 1.02rem;
+      color: var(--gold-bright);
+      letter-spacing: 0.08em;
+      line-height: 1.5;
+      text-shadow: 0 0 16px rgba(245, 208, 118, 0.5);
+    }
+
+    /* Bottom Dock & Scripture Card */
+    .bottom-area {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 18px;
+      flex-wrap: wrap;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    .scripture-card {
+      pointer-events: auto;
+      background: var(--bg-panel-strong);
+      border: 1px solid var(--border-glow);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-radius: 14px;
+      padding: 16px 20px;
+      max-width: 500px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+    }
+
+    .scripture-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      gap: 10px;
+    }
+
+    .scripture-badge {
+      font-size: 0.76rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(245, 208, 118, 0.16);
+      border: 1px solid rgba(245, 208, 118, 0.4);
+      color: var(--gold-bright);
+      letter-spacing: 0.08em;
+    }
+
+    .scripture-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: 0.06em;
+    }
+
+    .scripture-verse {
+      font-size: 0.9rem;
+      line-height: 1.68;
+      color: #e2e8f0;
+      margin-bottom: 10px;
+      border-left: 2px solid rgba(52, 211, 153, 0.65);
+      padding-left: 12px;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .scripture-note {
+      font-size: 0.8rem;
+      line-height: 1.5;
+      color: #94a3b8;
+    }
+
+    /* Sub-selector for Four Living Creatures */
+    .sub-buttons {
+      display: none;
+      gap: 6px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .sub-buttons.show {
+      display: flex;
+    }
+
+    .sub-btn {
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.76rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(125, 211, 252, 0.35);
+      background: rgba(15, 28, 52, 0.8);
+      color: var(--crystal);
+      transition: all 0.18s ease;
+    }
+
+    .sub-btn:hover, .sub-btn.active {
+      background: rgba(56, 189, 248, 0.25);
+      border-color: var(--crystal);
+      color: #fff;
+    }
+
+    /* Camera Tour Navigation Pills */
+    .nav-dock {
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      flex: 1;
+      min-width: 280px;
+    }
+
+    .controls-hint {
+      font-size: 0.75rem;
+      color: rgba(203, 213, 225, 0.75);
+      letter-spacing: 0.05em;
+      background: rgba(8, 13, 26, 0.55);
+      padding: 4px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .preset-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 7px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-glow);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      padding: 9px;
+      border-radius: 13px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .preset-btn {
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.8rem;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-muted);
+      transition: all 0.2s ease;
+      letter-spacing: 0.04em;
+    }
+
+    .preset-btn:hover {
+      background: rgba(245, 208, 118, 0.12);
+      color: #fff;
+      border-color: rgba(245, 208, 118, 0.3);
+    }
+
+    .preset-btn.active {
+      background: linear-gradient(135deg, rgba(245, 208, 118, 0.28), rgba(52, 211, 153, 0.18));
+      border-color: var(--gold);
+      color: var(--gold-bright);
+      font-weight: 600;
+      box-shadow: 0 0 14px rgba(245, 208, 118, 0.25);
+    }
+
+    @media (max-width: 900px) {
+      #hud {
+        padding: 12px;
+      }
+      .title-block {
+        max-width: 100%;
+        padding: 10px 14px;
+      }
+      .title-main {
+        font-size: 1.1rem;
+      }
+      .scripture-card {
+        max-width: 100%;
+        padding: 12px 14px;
+      }
+      .nav-dock {
+        align-items: stretch;
+        width: 100%;
+      }
+      .preset-bar {
+        justify-content: center;
+      }
+      .controls-hint {
+        display: none;
+      }
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Loading Screen -->
+  <div id="loading-screen">
+    <div class="loader-halo"></div>
+    <div class="loader-title">啟示錄 第四章</div>
+    <div class="loader-sub">正在建構天上寶座、水晶玻璃海、四活物與二十四長老 3D 異象…</div>
+  </div>
+
+  <!-- WebGL Canvas -->
+  <div id="canvas-container"></div>
+
+  <!-- 3D Floating Hotspot Pins -->
+  <div id="labels-layer" class="collapsible-ui"></div>
+
+  <!-- Interactive Overlay HUD -->
+  <div id="hud">
+    <div class="top-bar">
+      <div class="title-block collapsible-ui" id="ui-title-block">
+        <div class="title-eyebrow">Revelation Chapter 4 · 3D Vision</div>
+        <div class="title-main">啟示錄第四章：天上的寶座</div>
+        <div class="title-desc">拖曳滑鼠可 360° 旋轉視角、滾輪縮放、右鍵平移；點擊下方經文節點或場景標記可飛往各處異象細節。</div>
+      </div>
+
+      <div class="top-actions" id="ui-top-actions">
+        <button class="btn btn-accent collapsible-ui" id="btn-worship" title="觸發四活物讚美與二十四長老俯伏拋冠冕">
+          👑 長老俯伏獻冠
+        </button>
+        <button class="btn collapsible-ui" id="btn-lightning" title="從寶座發出閃電、聲音、雷轟">
+          ⚡ 寶座閃電雷轟
+        </button>
+        <button class="btn active collapsible-ui" id="btn-orbit" title="切換鏡頭自動緩慢環繞">
+          🔄 自動環繞
+        </button>
+        <button class="btn active collapsible-ui" id="btn-labels" title="顯示或隱藏 3D 空間標記">
+          🏷️ 3D 標記
+        </button>
+        <button class="btn collapsible-ui" id="btn-sound" title="開啟天上雷鳴、號角與聖詠合成環境音">
+          🔇 開啟音效
+        </button>
+        <button class="btn" id="btn-ui" title="隱藏或顯示介面以全螢幕觀賞">
+          👁️ 隱藏介面
+        </button>
+      </div>
+    </div>
+
+    <!-- Worship Chant Banner (flows cleanly beneath top bar without overlapping cards) -->
+    <div id="worship-banner" class="collapsible-ui">
+      <div class="chant-speaker" id="chant-speaker">四活物晝夜不住地讚美 (啟 4:8)</div>
+      <div class="chant-text" id="chant-text">「聖哉！聖哉！聖哉！主神是昔在、今在、以後永在的全能者。」</div>
+    </div>
+
+    <div class="bottom-area collapsible-ui">
+      <div class="scripture-card" id="ui-scripture-card">
+        <div class="scripture-header">
+          <div class="scripture-title" id="card-title">天上寶座全景異象</div>
+          <span class="scripture-badge" id="card-ref">啟示錄 4:1–11</span>
+        </div>
+        <div class="scripture-verse" id="card-verse">
+          「我立刻被聖靈感動，見有一個寶座安置在天上，又有一位坐在寶座上。看那坐著的，好像碧玉和紅寶石；又有虹圍著寶座，好像綠寶石。」
+        </div>
+        <div class="scripture-note" id="card-note">
+          中心為碧玉與紅寶石榮光交織的寶座，綠寶石彩虹環繞其上；前方燃燒著七盞火燈（神的七靈），腳下是如同水晶的玻璃海；內圈有滿了眼睛的六翼四活物，外圈有身穿白衣、頭戴金冠冕的二十四位長老。
+        </div>
+        <div class="sub-buttons" id="creature-sub-btns">
+          <button class="sub-btn" data-creature="lion">🦁 第一活物：像獅子</button>
+          <button class="sub-btn" data-creature="ox">🐂 第二活物：像牛犢</button>
+          <button class="sub-btn" data-creature="man">👤 第三活物：臉面像人</button>
+          <button class="sub-btn" data-creature="eagle">🦅 第四活物：像飛鷹</button>
+        </div>
+      </div>
+
+      <div class="nav-dock">
+        <div class="controls-hint">🖱️ 左鍵旋轉 · 滾輪縮放 · 右鍵平移 · 點擊標記聚焦</div>
+        <div class="preset-bar" id="preset-bar">
+          <button class="preset-btn active" data-preset="overview">全景總覽</button>
+          <button class="preset-btn" data-preset="door">4:1 天門開啟</button>
+          <button class="preset-btn" data-preset="throne">4:2-3 寶座與綠寶石虹</button>
+          <button class="preset-btn" data-preset="elders">4:4 二十四長老</button>
+          <button class="preset-btn" data-preset="lamps">4:5 閃電與七火燈</button>
+          <button class="preset-btn" data-preset="sea">4:6 水晶玻璃海</button>
+          <button class="preset-btn" data-preset="creatures">4:6-8 六翼四活物</button>
+          <button class="preset-btn" data-preset="worship">4:9-11 俯伏獻冠冕</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+    // =========================================================================
+    // 1. SCRIPTURE TOUR DATA (啟示錄第 4 章 經文與視角導覽資料)
+    // =========================================================================
+    const PRESETS = {
+      overview: {
+        title: '天上寶座全景異象',
+        ref: '啟示錄 4:1–11',
+        verse: '「我立刻被聖靈感動，見有一個寶座安置在天上，又有一位坐在寶座上。看那坐著的，好像碧玉和紅寶石；又有虹圍著寶座，好像綠寶石。」',
+        note: '中心為碧玉與紅寶石榮光交織的寶座，綠寶石彩虹環繞其上；前方燃燒著七盞火燈，腳下是如同水晶的玻璃海；四圍有六翼四活物與二十四位長老。',
+        pos: new THREE.Vector3(0, 14.5, 31.5),
+        target: new THREE.Vector3(0, 4.2, 0)
+      },
+      door: {
+        title: '天上有門開了',
+        ref: '啟示錄 4:1',
+        verse: '「此後，我觀看，見天上有門開了。我初次聽見好像吹號的聲音，對我說：『你上到這裡來，我要將以後必成的事指示你。』」',
+        note: '從敞開的天門望向玻璃海深處的寶座殿宇，聖潔的光束穿透天門，引領約翰進入天上的敬拜異象。',
+        pos: new THREE.Vector3(0, 6.2, 39.5),
+        target: new THREE.Vector3(0, 5.2, 0)
+      },
+      throne: {
+        title: '寶座、碧玉紅寶石榮光與綠寶石彩虹',
+        ref: '啟示錄 4:2–3',
+        verse: '「見有一個寶座安置在天上，又有一位坐在寶座上。看那坐著的，好像碧玉和紅寶石；又有虹圍著寶座，好像綠寶石。」',
+        note: '以神聖晶透的碧玉（Jasper）與熾烈深紅寶石（Sardius）光體象徵坐寶座者的榮耀威嚴，外圍由翠綠晶瑩的綠寶石彩虹（Emerald Rainbow）環繞立約的憐憫。',
+        pos: new THREE.Vector3(0, 7.6, 13.8),
+        target: new THREE.Vector3(0, 6.6, -1.2)
+      },
+      elders: {
+        title: '二十四個座位與二十四位長老',
+        ref: '啟示錄 4:4',
+        verse: '「寶座的周圍又有二十四個座位；其上坐著二十四位長老，身穿白衣，頭上戴著金冠冕。」',
+        note: '二十四位長老環繞寶座而坐，身披潔白細麻長袍、頭戴黃金冠冕，代表神子民在天上榮耀的祭司與君王職分。',
+        pos: new THREE.Vector3(-12.5, 5.8, 19.5),
+        target: new THREE.Vector3(-14.2, 2.5, 5.2)
+      },
+      lamps: {
+        title: '閃電雷轟與七盞火燈（神的七靈）',
+        ref: '啟示錄 4:5',
+        verse: '「有閃電、聲音、雷轟從寶座中發出；又有七盞火燈在寶座前點著；這七燈就是神的七靈。」',
+        note: '寶座中不斷發出威嚴的閃電與雷轟；寶座前排列著七座金燈臺，其上燃燒著永不熄滅的七盞火燈，象徵神完全的聖靈光照。',
+        pos: new THREE.Vector3(5.8, 4.2, 13.4),
+        target: new THREE.Vector3(0, 3.1, 5.6)
+      },
+      sea: {
+        title: '如同水晶的玻璃海',
+        ref: '啟示錄 4:6上',
+        verse: '「寶座前好像一個玻璃海，如同水晶。」',
+        note: '地面並非混沌洶湧的大海，而是清澈、純淨、堅定如水晶般的玻璃海，倒映著綠寶石彩虹、七盞火燈與寶座的榮光。',
+        pos: new THREE.Vector3(-9.5, 2.2, 18.8),
+        target: new THREE.Vector3(0, 1.8, 2.0)
+      },
+      creatures: {
+        title: '六個翅膀、遍體滿了眼睛的四活物',
+        ref: '啟示錄 4:6下–8',
+        verse: '「寶座中和寶座周圍有四個活物，前後遍體都滿了眼睛。第一個活物像獅子，第二個像牛犢，第三個臉面像人，第四個像飛鷹。四活物各有六個翅膀，遍體內外都滿了眼睛。」',
+        note: '四活物彰顯受造界最崇高的特質：獅子的尊貴、牛犢的忠勤、人的智慧、飛鷹的迅捷；六翼滿眼象徵警醒洞察與敬畏，晝夜高唱「聖哉、聖哉、聖哉」。可點擊下方按鈕特寫各活物！',
+        pos: new THREE.Vector3(9.8, 5.4, 11.2),
+        target: new THREE.Vector3(0, 3.6, 0)
+      },
+      worship: {
+        title: '二十四位長老俯伏敬拜、拋下金冠冕',
+        ref: '啟示錄 4:9–11',
+        verse: '「那二十四位長老就俯伏在坐寶座的面前敬拜那活到永永遠遠的，又把他們的冠冕放在寶座前，說：『我們的主，我們的神，你是配得榮耀、尊貴、權柄的；因為你創造了萬物，並且萬物是因你的旨意被創造而有的。』」',
+        note: '每逢四活物將榮耀歸給神，二十四位長老便離座俯伏，將頭上的金冠冕呈獻在寶座前的水晶玻璃海上，承認一切榮耀權柄唯獨歸於創造主。',
+        pos: new THREE.Vector3(0, 11.8, 24.5),
+        target: new THREE.Vector3(0, 3.2, 1.5)
+      }
+    };
+
+    const CREATURE_INFO = {
+      lion: {
+        title: '第一活物：像獅子',
+        ref: '啟示錄 4:7–8',
+        verse: '「第一個活物像獅子……四活物各有六個翅膀，遍體內外都滿了眼睛。他們晝夜不住地說：『聖哉！聖哉！聖哉！主神是昔在、今在、以後永在的全能者。』」',
+        note: '獅子象徵百獸之王的威嚴、勇敢與君尊。其金色鬃毛環繞首級，六隻羽翼前後遍佈警醒發光的眼睛。'
+      },
+      ox: {
+        title: '第二活物：像牛犢',
+        ref: '啟示錄 4:7–8',
+        verse: '「第二個像牛犢……四活物各有六個翅膀，遍體內外都滿了眼睛。」',
+        note: '牛犢象徵忠心服事、力量與獻祭的謙卑。頭生彎曲金角，六翼舒展拍動，不住讚美全能者。'
+      },
+      man: {
+        title: '第三活物：臉面像人',
+        ref: '啟示錄 4:7–8',
+        verse: '「第三個臉面像人……四活物各有六個翅膀，遍體內外都滿了眼睛。」',
+        note: '人的臉面象徵理性、靈性、智慧與情感的敬拜。神情莊嚴安詳，頭戴聖潔光環，六翼滿佈慧眼。'
+      },
+      eagle: {
+        title: '第四活物：像飛鷹',
+        ref: '啟示錄 4:7–8',
+        verse: '「第四個像飛鷹。四活物各有六個翅膀，遍體內外都滿了眼睛。」',
+        note: '飛鷹象徵高天之上的洞察力、超越與迅捷執行神旨意。具銳利金喙與羽冠，展翅高舉榮耀。'
+      }
+    };
+
+    // =========================================================================
+    // 2. PROCEDURAL WEB AUDIO SYNTHESIZER (天上雷鳴、號角與玻璃海聖詠合成器)
+    // =========================================================================
+    class CelestialAudio {
+      constructor() {
+        this.ctx = null;
+        this.enabled = false;
+        this.masterGain = null;
+        this.droneOscs = [];
+      }
+
+      init() {
+        if (this.ctx) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        this.ctx = new AudioCtx();
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = 0.0;
+        this.masterGain.connect(this.ctx.destination);
+
+        // Ethereal D-major / Lydian celestial choir pad
+        const freqs = [146.83, 220.0, 293.66, 369.99, 440.0, 587.33];
+        freqs.forEach((f, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          const filter = this.ctx.createBiquadFilter();
+          osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
+          osc.frequency.value = f;
+          osc.detune.value = (idx - 2.5) * 4;
+
+          filter.type = 'lowpass';
+          filter.frequency.value = 900;
+
+          gain.gain.value = idx < 2 ? 0.06 : 0.028;
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start();
+          this.droneOscs.push({ osc, gain });
+        });
+      }
+
+      toggle() {
+        this.init();
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+        this.enabled = !this.enabled;
+        const now = this.ctx.currentTime;
+        this.masterGain.gain.cancelScheduledValues(now);
+        this.masterGain.gain.linearRampToValueAtTime(this.enabled ? 0.45 : 0.0, now + 0.8);
+        if (this.enabled) {
+          this.playTrumpetCall();
+        }
+        return this.enabled;
+      }
+
+      playThunder() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const duration = 2.6;
+        const bufferSize = this.ctx.sampleRate * duration;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.75));
+        }
+
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(420, now);
+        filter.frequency.exponentialRampToValueAtTime(55, now + duration);
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.65, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.masterGain);
+        noise.start(now);
+      }
+
+      playTrumpetCall() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const notes = [293.66, 440.0, 587.33]; // D4 -> A4 -> D5 fifth fanfare
+        notes.forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const filter = this.ctx.createBiquadFilter();
+          const gain = this.ctx.createGain();
+
+          osc.type = 'sawtooth';
+          const start = now + idx * 0.24;
+          const len = idx === 2 ? 1.3 : 0.28;
+          osc.frequency.setValueAtTime(freq, start);
+
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(300, start);
+          filter.frequency.linearRampToValueAtTime(1650, start + 0.08);
+          filter.frequency.exponentialRampToValueAtTime(520, start + len);
+
+          gain.gain.setValueAtTime(0.001, start);
+          gain.gain.linearRampToValueAtTime(0.14, start + 0.05);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + len);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(start);
+          osc.stop(start + len + 0.05);
+        });
+      }
+
+      playWorshipChord() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const chord = [293.66, 369.99, 440.0, 587.33, 739.99, 880.0];
+        chord.forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + i * 0.06);
+          gain.gain.setValueAtTime(0.001, now + i * 0.06);
+          gain.gain.linearRampToValueAtTime(0.09, now + i * 0.06 + 0.6);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 4.8);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now + i * 0.06);
+          osc.stop(now + 5.0);
+        });
+      }
+    }
+
+    const audio = new CelestialAudio();
+
+    // =========================================================================
+    // 3. SCENE, CAMERA, RENDERER & POST-PROCESSING
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x030714);
+    scene.fog = new THREE.FogExp2(0x050c1f, 0.0095);
+
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 260);
+    camera.position.copy(PRESETS.overview.pos);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.06;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.copy(PRESETS.overview.target);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.055;
+    controls.maxPolarAngle = Math.PI * 0.492; // Keep above the Sea of Glass
+    controls.minDistance = 4.2;
+    controls.maxDistance = 68;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.36;
+
+    // Postprocessing Bloom
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      0.42, // refined bloom strength so ruby, jasper & emerald keep vivid rich saturation
+      0.45, // radius
+      0.82  // threshold
+    );
+    composer.addPass(bloomPass);
+    composer.addPass(new OutputPass());
+
+    // =========================================================================
+    // 4. PROCEDURAL TEXTURES (眼睛紋理、光芒粒子紋理、星空背景)
+    // =========================================================================
+    function createEyeTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 128;
+      canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+
+      // Sclera / outer luminous ring
+      const gradOuter = ctx.createRadialGradient(64, 64, 8, 64, 64, 60);
+      gradOuter.addColorStop(0, '#fffbeb');
+      gradOuter.addColorStop(0.32, '#38bdf8');
+      gradOuter.addColorStop(0.62, '#f59e0b');
+      gradOuter.addColorStop(0.88, '#78350f');
+      gradOuter.addColorStop(1, 'rgba(12, 20, 40, 0)');
+      ctx.fillStyle = gradOuter;
+      ctx.beginPath();
+      ctx.arc(64, 64, 60, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Iris radial fibers
+      ctx.strokeStyle = 'rgba(255, 251, 235, 0.45)';
+      ctx.lineWidth = 1.5;
+      for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(64 + Math.cos(a) * 18, 64 + Math.sin(a) * 18);
+        ctx.lineTo(64 + Math.cos(a) * 46, 64 + Math.sin(a) * 46);
+        ctx.stroke();
+      }
+
+      // Deep pupil
+      ctx.fillStyle = '#040814';
+      ctx.beginPath();
+      ctx.ellipse(64, 64, 15, 19, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Bright catchlight
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(56, 54, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createGlowSpriteTexture(innerColor = '#ffffff', midColor = '#fbbf24') {
+      const canvas = document.createElement('canvas');
+      canvas.width = 128;
+      canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+      const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+      g.addColorStop(0, innerColor);
+      g.addColorStop(0.28, midColor);
+      g.addColorStop(0.65, 'rgba(245, 158, 11, 0.16)');
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 128, 128);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const eyeTexture = createEyeTexture();
+    const goldGlowTex = createGlowSpriteTexture('#ffffff', '#fcd34d');
+    const emeraldGlowTex = createGlowSpriteTexture('#ecfdf5', '#10b981');
+    const rubyGlowTex = createGlowSpriteTexture('#fff1f2', '#f43f5e');
+
+    // =========================================================================
+    // 5. LIGHTING SYSTEM
+    // =========================================================================
+    const ambientLight = new THREE.HemisphereLight(0x93c5fd, 0x1e1b4b, 0.85);
+    scene.add(ambientLight);
+
+    // Throne Divine Radiance Lights (Jasper & Sardius)
+    const throneCoreLight = new THREE.PointLight(0xff5e4d, 48, 38, 1.5);
+    throneCoreLight.position.set(0, 6.8, -1.2);
+    scene.add(throneCoreLight);
+
+    const jasperLight = new THREE.PointLight(0xa7f3d0, 32, 34, 1.5);
+    jasperLight.position.set(0, 8.8, -0.5);
+    scene.add(jasperLight);
+
+    // Directional key light for crisp white robe folds & golden crowns
+    const celestialKeyLight = new THREE.DirectionalLight(0xfff4d6, 1.55);
+    celestialKeyLight.position.set(8, 26, 18);
+    celestialKeyLight.castShadow = true;
+    celestialKeyLight.shadow.mapSize.set(2048, 2048);
+    celestialKeyLight.shadow.camera.near = 2;
+    celestialKeyLight.shadow.camera.far = 65;
+    const dCam = 24;
+    celestialKeyLight.shadow.camera.left = -dCam;
+    celestialKeyLight.shadow.camera.right = dCam;
+    celestialKeyLight.shadow.camera.top = dCam;
+    celestialKeyLight.shadow.camera.bottom = -dCam;
+    scene.add(celestialKeyLight);
+
+    // Dynamic Lightning Flash Light
+    const lightningFlashLight = new THREE.PointLight(0xe0f2fe, 0, 75, 1.3);
+    lightningFlashLight.position.set(0, 9.5, 0);
+    scene.add(lightningFlashLight);
+
+    // Shared Materials
+    const goldMat = new THREE.MeshStandardMaterial({
+      color: 0xf6c85f,
+      metalness: 0.88,
+      roughness: 0.2,
+      emissive: 0x5c3a06,
+      emissiveIntensity: 0.35
+    });
+
+    const crownGoldMat = new THREE.MeshStandardMaterial({
+      color: 0xffdf73,
+      metalness: 0.92,
+      roughness: 0.14,
+      emissive: 0xd97706,
+      emissiveIntensity: 0.65
+    });
+
+    const whiteMarbleMat = new THREE.MeshStandardMaterial({
+      color: 0xe2e8f0,
+      metalness: 0.15,
+      roughness: 0.26
+    });
+
+    const whiteRobeMat = new THREE.MeshStandardMaterial({
+      color: 0xf1f5f9,
+      metalness: 0.04,
+      roughness: 0.48,
+      emissive: 0x1e293b,
+      emissiveIntensity: 0.22
+    });
+
+    // =========================================================================
+    // 6. CELESTIAL SKY DOME & STARFIELD NEBULA
+    // =========================================================================
+    const skyUniforms = {
+      uTime: { value: 0 },
+      uFlash: { value: 0 }
+    };
+
+    const skyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(140, 48, 32),
+      new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        depthWrite: false,
+        uniforms: skyUniforms,
+        vertexShader: `
+          varying vec3 vWorldPos;
+          void main() {
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vWorldPos = wp.xyz;
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform float uFlash;
+          varying vec3 vWorldPos;
+
+          float hash(vec3 p) {
+            p = fract(p * 0.3183099 + 0.1);
+            p *= 17.0;
+            return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+          }
+
+          float noise(vec3 x) {
+            vec3 i = floor(x);
+            vec3 f = fract(x);
+            f = f * f * (3.0 - 2.0 * f);
+            return mix(
+              mix(mix(hash(i + vec3(0,0,0)), hash(i + vec3(1,0,0)), f.x),
+                  mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+              mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x),
+                  mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
+          }
+
+          void main() {
+            vec3 dir = normalize(vWorldPos);
+            float h = clamp(dir.y * 0.5 + 0.5, 0.0, 1.0);
+            vec3 deepSpace = vec3(0.012, 0.024, 0.068);
+            vec3 zenith = vec3(0.03, 0.08, 0.19);
+            vec3 col = mix(deepSpace, zenith, smoothstep(0.35, 0.95, h));
+
+            float n1 = noise(dir * 4.5 + vec3(uTime * 0.02, 0.0, uTime * 0.015));
+            float n2 = noise(dir * 9.0 - vec3(0.0, uTime * 0.025, 0.0));
+            float nebula = smoothstep(0.42, 0.85, n1 * 0.65 + n2 * 0.35);
+
+            // Subtle emerald & royal gold celestial clouds
+            col += nebula * vec3(0.03, 0.14, 0.13) * smoothstep(0.4, 0.9, h);
+            col += pow(n2, 3.0) * vec3(0.16, 0.09, 0.04) * 0.45;
+            col += uFlash * vec3(0.12, 0.16, 0.25) * n1;
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `
+      })
+    );
+    scene.add(skyDome);
+
+    // Distant Star Particles
+    {
+      const starCount = 1800;
+      const pos = new Float32Array(starCount * 3);
+      const colors = new Float32Array(starCount * 3);
+      const palette = [
+        new THREE.Color(0xfff7ed),
+        new THREE.Color(0xfde68a),
+        new THREE.Color(0x6ee7b7),
+        new THREE.Color(0x93c5fd)
+      ];
+      for (let i = 0; i < starCount; i++) {
+        const r = 65 + Math.random() * 65;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(Math.random() * 0.88 + 0.05); // Upper hemisphere mostly
+        pos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+        pos[i * 3 + 1] = r * Math.cos(phi);
+        pos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+        const c = palette[i % palette.length];
+        colors[i * 3] = c.r;
+        colors[i * 3 + 1] = c.g;
+        colors[i * 3 + 2] = c.b;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      const stars = new THREE.Points(
+        geo,
+        new THREE.PointsMaterial({
+          size: 0.48,
+          vertexColors: true,
+          transparent: true,
+          opacity: 0.85,
+          depthWrite: false
+        })
+      );
+      scene.add(stars);
+    }
+
+    // =========================================================================
+    // 7. THE SEA OF GLASS LIKE CRYSTAL (啟 4:6 寶座前好像一個玻璃海，如同水晶)
+    // =========================================================================
+    const seaUniforms = {
+      uTime: { value: 0 },
+      uWorshipWave: { value: -10.0 },
+      uFlash: { value: 0.0 }
+    };
+
+    const crystalSeaBed = new THREE.Mesh(
+      new THREE.CircleGeometry(64, 128),
+      new THREE.ShaderMaterial({
+        uniforms: seaUniforms,
+        vertexShader: `
+          varying vec2 vUv;
+          varying vec3 vPos;
+          void main() {
+            vUv = uv;
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vPos = wp.xyz;
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform float uWorshipWave;
+          uniform float uFlash;
+          varying vec3 vPos;
+
+          vec2 hash2(vec2 p) {
+            return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453);
+          }
+
+          // Crystalline Voronoi facets
+          float voronoi(vec2 x) {
+            vec2 n = floor(x);
+            vec2 f = fract(x);
+            float md = 8.0;
+            for (int j = -1; j <= 1; j++) {
+              for (int i = -1; i <= 1; i++) {
+                vec2 g = vec2(float(i), float(j));
+                vec2 o = hash2(n + g);
+                o = 0.5 + 0.42 * sin(uTime * 0.25 + 6.2831 * o);
+                vec2 r = g + o - f;
+                float d = dot(r, r);
+                if (d < md) md = d;
+              }
+            }
+            return sqrt(md);
+          }
+
+          void main() {
+            float dist = length(vPos.xz);
+            float fadeEdge = 1.0 - smoothstep(32.0, 63.0, dist);
+
+            // Smooth crystalline quartz veins & subtle radial light refraction
+            float angle = atan(vPos.z, vPos.x);
+            float radialShimmer = sin(angle * 24.0 + sin(dist * 0.4 - uTime * 0.35)) * 0.5 + 0.5;
+            float v1 = voronoi(vPos.xz * 0.18);
+            float v2 = voronoi(vPos.xz * 0.42 + vec2(3.1, -2.2));
+            float crystalVeins = smoothstep(0.06, 0.0, abs(v1 - v2)) * 0.22;
+
+            // Base crystal palette: deep royal sapphire -> pure translucent ice-cyan
+            vec3 baseCol = mix(vec3(0.03, 0.11, 0.24), vec3(0.12, 0.34, 0.54), 1.0 - smoothstep(0.0, 30.0, dist));
+            baseCol += crystalVeins * vec3(0.38, 0.78, 0.98);
+            baseCol += radialShimmer * 0.04 * vec3(0.5, 0.85, 1.0) * exp(-dist * 0.04);
+
+            // Mirrored Emerald Rainbow reflection ring on the Sea of Glass
+            float rainbowRefl = exp(-pow((dist - 7.8) * 0.42, 2.0)) * 0.38;
+            baseCol += rainbowRefl * vec3(0.04, 0.78, 0.46);
+
+            // Mirrored Ruby/Jasper core glow beneath Throne
+            float coreRefl = exp(-dist * 0.18) * 0.52;
+            baseCol += coreRefl * mix(vec3(0.88, 0.16, 0.26), vec3(0.32, 0.88, 0.68), 0.5 + 0.5 * sin(uTime * 1.4));
+
+            // Concentric golden inlay rings aligning with 4 Living Creatures & 24 Elders
+            float ring1 = smoothstep(0.1, 0.0, abs(dist - 7.4)) * 0.28;
+            float ring2 = smoothstep(0.12, 0.0, abs(dist - 10.7)) * 0.26;
+            float ring3 = smoothstep(0.14, 0.0, abs(dist - 16.5)) * 0.32;
+            baseCol += (ring1 + ring2 + ring3) * vec3(0.85, 0.68, 0.32);
+
+            // Worship ripple wave expanding from Throne
+            if (uWorshipWave >= 0.0) {
+              float waveRadius = uWorshipWave * 28.0;
+              float waveBand = exp(-pow((dist - waveRadius) * 0.55, 2.0)) * (1.0 - smoothstep(0.7, 1.0, uWorshipWave));
+              baseCol += waveBand * vec3(1.1, 0.92, 0.48);
+            }
+
+            baseCol += uFlash * vec3(0.35, 0.48, 0.65) * exp(-dist * 0.05);
+            baseCol *= fadeEdge;
+
+            gl_FragColor = vec4(baseCol, 1.0);
+          }
+        `
+      })
+    );
+    crystalSeaBed.rotation.x = -Math.PI / 2;
+    crystalSeaBed.position.y = -0.05;
+    scene.add(crystalSeaBed);
+
+    // Top specular glass sheet for crisp physical reflections of lights
+    const glassTop = new THREE.Mesh(
+      new THREE.CircleGeometry(62, 96),
+      new THREE.MeshPhysicalMaterial({
+        color: 0xbae6fd,
+        transparent: true,
+        opacity: 0.28,
+        roughness: 0.05,
+        metalness: 0.12,
+        reflectivity: 0.95,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.04
+      })
+    );
+    glassTop.rotation.x = -Math.PI / 2;
+    glassTop.receiveShadow = true;
+    scene.add(glassTop);
+
+    // =========================================================================
+    // 8. THE THRONE, JASPER & SARDIUS GLORY, AND EMERALD RAINBOW (啟 4:2-3)
+    // =========================================================================
+    const throneGroup = new THREE.Group();
+    throneGroup.position.set(0, 0, -1.2);
+    scene.add(throneGroup);
+
+    // Stepped Crystalline-Jasper & Gold Dais (寶座基座階梯)
+    const daisRadii = [5.4, 4.4, 3.4, 2.5];
+    daisRadii.forEach((r, idx) => {
+      const h = 0.48;
+      const y = idx * h + h / 2;
+      const step = new THREE.Mesh(
+        new THREE.CylinderGeometry(r - 0.12, r, h, 8),
+        idx % 2 === 0
+          ? new THREE.MeshPhysicalMaterial({
+              color: 0xa7f3d0,
+              roughness: 0.14,
+              metalness: 0.1,
+              transmission: 0.45,
+              thickness: 1.2,
+              emissive: 0x065f46,
+              emissiveIntensity: 0.28
+            })
+          : goldMat
+      );
+      step.position.y = y;
+      step.receiveShadow = true;
+      step.castShadow = true;
+      throneGroup.add(step);
+
+      // Gold trim ring
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(r - 0.06, 0.045, 12, 8), goldMat);
+      rim.rotation.x = Math.PI / 2;
+      rim.position.y = idx * h + h;
+      throneGroup.add(rim);
+    });
+
+    // Sculpted Celestial Throne Structure (寶座本體)
+    const seatBaseY = daisRadii.length * 0.48;
+    const throneSeat = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.85, 2.2), goldMat);
+    throneSeat.position.set(0, seatBaseY + 0.42, 0);
+    throneSeat.castShadow = true;
+    throneGroup.add(throneSeat);
+
+    // Ornate Armrests
+    [-1.25, 1.25].forEach((x) => {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.95, 2.15), goldMat);
+      arm.position.set(x, seatBaseY + 1.15, 0.05);
+      throneGroup.add(arm);
+
+      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 2.4, 16), goldMat);
+      pillar.position.set(x, seatBaseY + 1.2, 1.0);
+      throneGroup.add(pillar);
+
+      // Sapphire/Jasper finial sphere
+      const finial = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.28, 1),
+        new THREE.MeshStandardMaterial({
+          color: 0x6ee7b7,
+          emissive: 0x10b981,
+          emissiveIntensity: 1.1,
+          roughness: 0.1
+        })
+      );
+      finial.position.set(x, seatBaseY + 2.55, 1.0);
+      throneGroup.add(finial);
+    });
+
+    // Towering High Backrest of the Throne
+    const backMain = new THREE.Mesh(new THREE.BoxGeometry(2.7, 5.2, 0.34), goldMat);
+    backMain.position.set(0, seatBaseY + 3.0, -0.95);
+    backMain.castShadow = true;
+    throneGroup.add(backMain);
+
+    // Gothic / Celestial Pointed Arch Crest on Backrest
+    const archCrown = new THREE.Mesh(new THREE.ConeGeometry(1.65, 2.3, 4), goldMat);
+    archCrown.rotation.y = Math.PI / 4;
+    archCrown.scale.set(1.15, 1, 0.24);
+    archCrown.position.set(0, seatBaseY + 6.4, -0.95);
+    throneGroup.add(archCrown);
+
+    // Side wings of the Throne Backrest
+    [-1.5, 1.5].forEach((x) => {
+      const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.22, 6.2, 12), goldMat);
+      spire.position.set(x, seatBaseY + 3.4, -0.92);
+      throneGroup.add(spire);
+    });
+
+    // THE ONE SEATED ON THE THRONE: Sacred Radiance of Jasper & Sardius (啟 4:3 好像碧玉和紅寶石)
+    const gloryGroup = new THREE.Group();
+    gloryGroup.position.set(0, seatBaseY + 2.95, 0.05);
+    throneGroup.add(gloryGroup);
+
+    // Inner Fiery Sardius / Carnelian Ruby Core (紅寶石榮光核心)
+    const sardiusCore = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.95, 2),
+      new THREE.MeshPhysicalMaterial({
+        color: 0xff2a4b,
+        emissive: 0xff1e42,
+        emissiveIntensity: 2.6,
+        roughness: 0.08,
+        metalness: 0.1
+      })
+    );
+    sardiusCore.scale.set(0.85, 1.45, 0.75);
+    gloryGroup.add(sardiusCore);
+
+    // Outer Crystalline Jasper Faceted Shell (碧玉晶透榮光外層)
+    const jasperShell = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(1.42, 1),
+      new THREE.MeshPhysicalMaterial({
+        color: 0xd1fae5,
+        emissive: 0x6ee7b7,
+        emissiveIntensity: 0.95,
+        wireframe: false,
+        transparent: true,
+        opacity: 0.46,
+        roughness: 0.05,
+        transmission: 0.65,
+        flatShading: true
+      })
+    );
+    jasperShell.scale.set(0.92, 1.38, 0.85);
+    gloryGroup.add(jasperShell);
+
+    // Sacred Interlocking Ophanim / Glory Halo Rings
+    const gloryRings = [];
+    [1.85, 2.25, 2.65].forEach((radius, idx) => {
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(radius, 0.032, 16, 96),
+        new THREE.MeshBasicMaterial({
+          color: idx === 1 ? 0xff7b89 : 0xfef08a,
+          transparent: true,
+          opacity: 0.85
+        })
+      );
+      gloryGroup.add(ring);
+      gloryRings.push(ring);
+    });
+
+    // Soft Volumetric Glow Sprites for Jasper & Sardius (balanced so ruby/jasper facets shine clearly)
+    const rubySprite = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: rubyGlowTex,
+        blending: THREE.AdditiveBlending,
+        transparent: true,
+        opacity: 0.52,
+        depthWrite: false
+      })
+    );
+    rubySprite.scale.set(5.2, 6.2, 1);
+    gloryGroup.add(rubySprite);
+
+    const jasperSprite = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: emeraldGlowTex,
+        blending: THREE.AdditiveBlending,
+        transparent: true,
+        opacity: 0.42,
+        depthWrite: false
+      })
+    );
+    jasperSprite.scale.set(7.2, 7.2, 1);
+    gloryGroup.add(jasperSprite);
+
+    // EMERALD RAINBOW ENCIRCLING THE THRONE (啟 4:3 又有虹圍著寶座，好像綠寶石)
+    const rainbowUniforms = {
+      uTime: { value: 0 }
+    };
+
+    const rainbowGroup = new THREE.Group();
+    rainbowGroup.position.set(0, 2.2, 0);
+    throneGroup.add(rainbowGroup);
+
+    // Primary Overarching Emerald Rainbow Band
+    const emeraldArc = new THREE.Mesh(
+      new THREE.TorusGeometry(7.8, 0.46, 32, 140, Math.PI * 1.18),
+      new THREE.ShaderMaterial({
+        uniforms: rainbowUniforms,
+        transparent: true,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        vertexShader: `
+          varying vec2 vUv;
+          varying vec3 vNormal;
+          varying vec3 vViewPosition;
+          void main() {
+            vUv = uv;
+            vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+            vNormal = normalize(normalMatrix * normal);
+            vViewPosition = -mvPosition.xyz;
+            gl_Position = projectionMatrix * mvPosition;
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          varying vec2 vUv;
+          varying vec3 vNormal;
+          varying vec3 vViewPosition;
+
+          void main() {
+            vec3 viewDir = normalize(vViewPosition);
+            float fresnel = pow(1.0 - abs(dot(vNormal, viewDir)), 1.6);
+
+            // Shimmering emerald crystal bands
+            float wave = sin(vUv.x * 28.0 - uTime * 2.2) * 0.5 + 0.5;
+            float band = sin(vUv.y * 18.84) * 0.5 + 0.5;
+
+            vec3 deepEmerald = vec3(0.01, 0.46, 0.26);
+            vec3 brightEmerald = vec3(0.06, 0.92, 0.52);
+            vec3 crystalMint = vec3(0.28, 1.08, 0.72);
+
+            vec3 col = mix(deepEmerald, brightEmerald, wave * 0.6 + band * 0.4);
+            col = mix(col, crystalMint, fresnel * 0.65);
+
+            // Fade smoothly near the bottom ends of the arch
+            float endFade = smoothstep(0.0, 0.12, vUv.x) * smoothstep(1.0, 0.88, vUv.x);
+            float alpha = (0.42 + fresnel * 0.45) * endFade;
+
+            gl_FragColor = vec4(col, alpha);
+          }
+        `
+      })
+    );
+    emeraldArc.rotation.z = -Math.PI * 0.09;
+    rainbowGroup.add(emeraldArc);
+
+    // Secondary Horizontal Emerald Halo Encircling Throne
+    const horizontalEmeraldHalo = new THREE.Mesh(
+      new THREE.TorusGeometry(6.8, 0.16, 20, 128),
+      new THREE.MeshBasicMaterial({
+        color: 0x34d399,
+        transparent: true,
+        opacity: 0.52,
+        blending: THREE.AdditiveBlending
+      })
+    );
+    horizontalEmeraldHalo.rotation.x = Math.PI / 2 + 0.18;
+    horizontalEmeraldHalo.position.y = 3.2;
+    rainbowGroup.add(horizontalEmeraldHalo);
+
+    // Orbiting Emerald Crystal Motes along the Rainbow
+    const rainbowParticlesGeo = new THREE.BufferGeometry();
+    const rbCount = 220;
+    const rbAngles = new Float32Array(rbCount);
+    const rbOffsets = new Float32Array(rbCount * 3);
+    const rbPos = new Float32Array(rbCount * 3);
+    for (let i = 0; i < rbCount; i++) {
+      rbAngles[i] = Math.random() * Math.PI * 1.16 - Math.PI * 0.08;
+      rbOffsets[i * 3] = (Math.random() - 0.5) * 0.9;
+      rbOffsets[i * 3 + 1] = (Math.random() - 0.5) * 0.9;
+      rbOffsets[i * 3 + 2] = (Math.random() - 0.5) * 1.1;
+    }
+    rainbowParticlesGeo.setAttribute('position', new THREE.BufferAttribute(rbPos, 3));
+    const rainbowParticles = new THREE.Points(
+      rainbowParticlesGeo,
+      new THREE.PointsMaterial({
+        map: emeraldGlowTex,
+        size: 0.55,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    rainbowGroup.add(rainbowParticles);
+
+    // =========================================================================
+    // 9. SEVEN LAMPS OF FIRE BEFORE THE THRONE (啟 4:5 七盞火燈在寶座前點著)
+    // =========================================================================
+    const sevenLampsGroup = new THREE.Group();
+    scene.add(sevenLampsGroup);
+
+    const flameUniforms = {
+      uTime: { value: 0 }
+    };
+
+    const flameShaderMat = new THREE.ShaderMaterial({
+      uniforms: flameUniforms,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      vertexShader: `
+        uniform float uTime;
+        attribute float aPhase;
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          vec3 pos = position;
+          float h = clamp(uv.y, 0.0, 1.0);
+          // Procedural flickering dance
+          pos.x += sin(uTime * 7.5 + h * 5.0 + aPhase) * 0.09 * h;
+          pos.z += cos(uTime * 6.3 + h * 4.5 + aPhase * 1.7) * 0.09 * h;
+          pos.x *= (1.0 - h * 0.65);
+          pos.z *= (1.0 - h * 0.65);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+        }
+      `,
+      fragmentShader: `
+        varying vec2 vUv;
+        void main() {
+          float h = vUv.y;
+          vec3 whiteHot = vec3(1.5, 1.45, 1.2);
+          vec3 amber = vec3(1.35, 0.72, 0.15);
+          vec3 crimson = vec3(1.1, 0.22, 0.06);
+          vec3 col = mix(whiteHot, amber, smoothstep(0.08, 0.55, h));
+          col = mix(col, crimson, smoothstep(0.5, 0.95, h));
+          float alpha = smoothstep(0.0, 0.15, h) * (1.0 - smoothstep(0.45, 1.0, h));
+          gl_FragColor = vec4(col, alpha * 0.95);
+        }
+      `
+    });
+
+    const lampLights = [];
+    for (let i = 0; i < 7; i++) {
+      // Graceful semi-circular arc directly before the Throne
+      const t = (i - 3) / 3; // -1 .. +1
+      const arcAngle = t * 0.68; // centered along +Z in front of Throne
+      const radius = 6.2;
+      const lx = Math.sin(arcAngle) * radius;
+      const lz = Math.cos(arcAngle) * radius - 0.6;
+
+      const stand = new THREE.Group();
+      stand.position.set(lx, 0, lz);
+
+      // Ornate stepped golden lampstand
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.44, 0.26, 16), goldMat);
+      base.position.y = 0.13;
+      stand.add(base);
+
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.13, 2.2, 16), goldMat);
+      stem.position.y = 1.3;
+      stem.castShadow = true;
+      stand.add(stem);
+
+      // Knops / floral bowls along the stem (Exodus / Revelation menorah motif)
+      [0.85, 1.45, 2.0].forEach((ky) => {
+        const knop = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 12), goldMat);
+        knop.scale.set(1, 0.65, 1);
+        knop.position.y = ky;
+        stand.add(knop);
+      });
+
+      const brazier = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.38, 0.14, 0.34, 20),
+        crownGoldMat
+      );
+      brazier.position.y = 2.48;
+      stand.add(brazier);
+
+      // Animated Flame Mesh with per-lamp phase attribute
+      const flameGeo = new THREE.ConeGeometry(0.26, 0.92, 20, 14);
+      flameGeo.translate(0, 0.46, 0);
+      const vCount = flameGeo.attributes.position.count;
+      const phases = new Float32Array(vCount).fill(i * 1.37);
+      flameGeo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+
+      const flame = new THREE.Mesh(flameGeo, flameShaderMat);
+      flame.position.y = 2.58;
+      stand.add(flame);
+
+      // Soft warm glow sprite
+      const sprite = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: goldGlowTex,
+          blending: THREE.AdditiveBlending,
+          transparent: true,
+          opacity: 0.72,
+          depthWrite: false
+        })
+      );
+      sprite.position.y = 2.95;
+      sprite.scale.set(1.85, 2.2, 1);
+      stand.add(sprite);
+
+      // Point light on odd/central lamps for rich illumination without GPU light overload
+      if (i % 2 === 0) {
+        const pLight = new THREE.PointLight(0xff9f2e, 6.5, 11, 1.7);
+        pLight.position.y = 3.0;
+        stand.add(pLight);
+        lampLights.push({ light: pLight, phase: i * 1.9 });
+      }
+
+      sevenLampsGroup.add(stand);
+    }
+
+    // =========================================================================
+    // 10. FOUR LIVING CREATURES WITH SIX WINGS FULL OF EYES (啟 4:6-8 四活物)
+    // =========================================================================
+    function createSingleWingWithEyes(sideSign = 1, wingScale = 1.0) {
+      const wingPivot = new THREE.Group();
+
+      // Sculpted layered golden-ivory feathered wing blades
+      const wingFeatherMat = new THREE.MeshStandardMaterial({
+        color: 0xfef3c7,
+        metalness: 0.45,
+        roughness: 0.32,
+        emissive: 0x78350f,
+        emissiveIntensity: 0.25
+      });
+
+      const bladeCount = 6;
+      for (let b = 0; b < bladeCount; b++) {
+        const t = b / (bladeCount - 1);
+        const len = (2.15 - t * 0.75) * wingScale;
+        const width = 0.24 * wingScale;
+        const feather = new THREE.Mesh(
+          new THREE.CapsuleGeometry(width * 0.5, len, 6, 12),
+          wingFeatherMat
+        );
+        feather.rotation.z = -sideSign * (Math.PI * 0.44 - t * 0.22);
+        feather.position.set(
+          sideSign * (len * 0.48 + 0.12),
+          0.32 - t * 0.56,
+          -t * 0.08
+        );
+        wingPivot.add(feather);
+
+        // Eyes studded on BOTH FRONT AND BACK ("前後遍體都滿了眼睛")
+        const eyesOnBlade = b < 4 ? 2 : 1;
+        for (let e = 0; e < eyesOnBlade; e++) {
+          const distRatio = 0.36 + e * 0.34;
+          const ex = sideSign * (len * distRatio + 0.12);
+          const ey = (0.32 - t * 0.56) + (e - 0.5) * 0.08;
+
+          [-1, 1].forEach((faceDir) => {
+            const eyePlane = new THREE.Mesh(
+              new THREE.PlaneGeometry(0.2 * wingScale, 0.2 * wingScale),
+              new THREE.MeshBasicMaterial({
+                map: eyeTexture,
+                transparent: true,
+                depthWrite: false,
+                side: THREE.DoubleSide
+              })
+            );
+            eyePlane.position.set(ex, ey, faceDir * 0.13 - t * 0.08);
+            if (faceDir < 0) eyePlane.rotation.y = Math.PI;
+            wingPivot.add(eyePlane);
+          });
+        }
+      }
+
+      return wingPivot;
+    }
+
+    function createCreatureHead(type) {
+      const headGroup = new THREE.Group();
+      const headGoldMat = new THREE.MeshStandardMaterial({
+        color: 0xfde68a,
+        metalness: 0.55,
+        roughness: 0.28,
+        emissive: 0x451a03,
+        emissiveIntensity: 0.25
+      });
+      const eyeGlowMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc });
+
+      if (type === 'lion') {
+        // 1. LION (獅子): Solar mane petals + noble feline muzzle + ears
+        const skull = new THREE.Mesh(new THREE.SphereGeometry(0.46, 20, 16), headGoldMat);
+        headGroup.add(skull);
+
+        const muzzle = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.32, 0.44), headGoldMat);
+        muzzle.position.set(0, -0.1, 0.36);
+        headGroup.add(muzzle);
+
+        // Sunburst Mane Ring
+        for (let m = 0; m < 14; m++) {
+          const a = (m / 14) * Math.PI * 2;
+          const maneLock = new THREE.Mesh(
+            new THREE.ConeGeometry(0.18, 0.52, 6),
+            new THREE.MeshStandardMaterial({
+              color: 0xd97706,
+              metalness: 0.65,
+              roughness: 0.3
+            })
+          );
+          maneLock.position.set(Math.cos(a) * 0.48, Math.sin(a) * 0.48, -0.06);
+          maneLock.rotation.z = a - Math.PI / 2;
+          maneLock.rotation.x = -0.25;
+          headGroup.add(maneLock);
+        }
+
+        [-0.28, 0.28].forEach((x) => {
+          const ear = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.24, 8), headGoldMat);
+          ear.position.set(x, 0.42, 0.05);
+          headGroup.add(ear);
+        });
+      } else if (type === 'ox') {
+        // 2. OX / CALF (牛犢): Broad bovine snout + sweeping curved ivory-gold horns
+        const skull = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.66, 0.68), headGoldMat);
+        headGroup.add(skull);
+
+        const snout = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.38, 0.52), headGoldMat);
+        snout.position.set(0, -0.14, 0.46);
+        headGroup.add(snout);
+
+        // Sweeping Horns
+        [-1, 1].forEach((s) => {
+          const curve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(s * 0.28, 0.26, 0.0),
+            new THREE.Vector3(s * 0.68, 0.44, 0.12),
+            new THREE.Vector3(s * 0.82, 0.82, 0.28),
+            new THREE.Vector3(s * 0.58, 1.08, 0.36)
+          ]);
+          const horn = new THREE.Mesh(
+            new THREE.TubeGeometry(curve, 16, 0.09, 10, false),
+            crownGoldMat
+          );
+          headGroup.add(horn);
+
+          const ear = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.34, 8), headGoldMat);
+          ear.rotation.z = s * -1.3;
+          ear.position.set(s * 0.46, 0.1, -0.05);
+          headGroup.add(ear);
+        });
+      } else if (type === 'man') {
+        // 3. MAN (臉面像人): Serene sculpted face, brow, nose bridge & sacred halo circlet
+        const face = new THREE.Mesh(
+          new THREE.SphereGeometry(0.44, 24, 20),
+          new THREE.MeshStandardMaterial({
+            color: 0xfde8d0,
+            metalness: 0.22,
+            roughness: 0.38
+          })
+        );
+        face.scale.set(0.88, 1.08, 0.92);
+        headGroup.add(face);
+
+        const nose = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.24, 6), headGoldMat);
+        nose.rotation.x = Math.PI * 0.42;
+        nose.position.set(0, -0.02, 0.42);
+        headGroup.add(nose);
+
+        // Flowing Golden Hair & Halo Circlet
+        const hairHood = new THREE.Mesh(
+          new THREE.SphereGeometry(0.47, 20, 16, 0, Math.PI * 2, 0, Math.PI * 0.62),
+          headGoldMat
+        );
+        hairHood.rotation.x = -0.35;
+        headGroup.add(hairHood);
+
+        const halo = new THREE.Mesh(
+          new THREE.TorusGeometry(0.62, 0.03, 12, 48),
+          new THREE.MeshBasicMaterial({ color: 0xfef08a })
+        );
+        halo.position.set(0, 0.18, -0.18);
+        headGroup.add(halo);
+      } else if (type === 'eagle') {
+        // 4. FLYING EAGLE (像飛鷹): Aquiline head, curved hooked golden beak & crest feathers
+        const skull = new THREE.Mesh(new THREE.SphereGeometry(0.43, 20, 16), headGoldMat);
+        skull.scale.set(0.86, 0.95, 1.15);
+        headGroup.add(skull);
+
+        // Hooked Aquiline Beak
+        const beakCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0, 0.04, 0.36),
+          new THREE.Vector3(0, 0.0, 0.68),
+          new THREE.Vector3(0, -0.2, 0.82)
+        ]);
+        const beak = new THREE.Mesh(
+          new THREE.TubeGeometry(beakCurve, 12, 0.11, 8, false),
+          crownGoldMat
+        );
+        headGroup.add(beak);
+
+        // Swept Crest Feathers
+        for (let c = -1; c <= 1; c++) {
+          const crest = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.55, 6), headGoldMat);
+          crest.rotation.x = -0.85;
+          crest.rotation.z = c * -0.22;
+          crest.position.set(c * 0.14, 0.38, -0.24);
+          headGroup.add(crest);
+        }
+      }
+
+      // Luminous Celestial Eyes on the Creature's Face
+      [-0.16, 0.16].forEach((x) => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 12), eyeGlowMat);
+        eye.position.set(x, 0.08, 0.39);
+        headGroup.add(eye);
+      });
+
+      return headGroup;
+    }
+
+    const livingCreatures = [];
+    const creatureConfigs = [
+      { id: 'lion', name: '第一活物：獅子', pos: new THREE.Vector3(-5.8, 3.8, 4.4) },
+      { id: 'ox', name: '第二活物：牛犢', pos: new THREE.Vector3(5.8, 3.8, 4.4) },
+      { id: 'man', name: '第三活物：人面', pos: new THREE.Vector3(-6.4, 4.3, -4.8) },
+      { id: 'eagle', name: '第四活物：飛鷹', pos: new THREE.Vector3(6.4, 4.3, -4.8) }
+    ];
+
+    creatureConfigs.forEach((cfg, idx) => {
+      const group = new THREE.Group();
+      group.position.copy(cfg.pos);
+      // Face diagonally outward toward the congregation / viewer while flanking the Throne
+      group.lookAt(cfg.pos.x * 1.8, cfg.pos.y - 0.3, cfg.pos.z + 8.0);
+
+      // Seraphic Core Body studded with Eyes
+      const torso = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.46, 0.3, 1.55, 16),
+        new THREE.MeshStandardMaterial({
+          color: 0xfef08a,
+          metalness: 0.65,
+          roughness: 0.25,
+          emissive: 0xb45309,
+          emissiveIntensity: 0.5
+        })
+      );
+      group.add(torso);
+
+      // Eyes on Torso Front & Back
+      for (let e = 0; e < 6; e++) {
+        const a = (e / 6) * Math.PI * 2;
+        const bodyEye = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.22, 0.22),
+          new THREE.MeshBasicMaterial({ map: eyeTexture, transparent: true, depthWrite: false })
+        );
+        bodyEye.position.set(Math.sin(a) * 0.41, (e % 2 === 0 ? 0.18 : -0.18), Math.cos(a) * 0.41);
+        bodyEye.lookAt(Math.sin(a) * 2, bodyEye.position.y, Math.cos(a) * 2);
+        group.add(bodyEye);
+      }
+
+      // Distinct Head
+      const head = createCreatureHead(cfg.id);
+      head.position.y = 1.15;
+      group.add(head);
+
+      // SIX WINGS (各有六個翅膀): Upper pair, Middle outstretched pair, Lower pair
+      const wings = {
+        upperL: createSingleWingWithEyes(-1, 0.88),
+        upperR: createSingleWingWithEyes(1, 0.88),
+        midL: createSingleWingWithEyes(-1, 1.18),
+        midR: createSingleWingWithEyes(1, 1.18),
+        lowL: createSingleWingWithEyes(-1, 0.9),
+        lowR: createSingleWingWithEyes(1, 0.9)
+      };
+
+      wings.upperL.position.set(-0.28, 0.68, -0.18);
+      wings.upperR.position.set(0.28, 0.68, -0.18);
+      wings.upperL.rotation.z = -0.68;
+      wings.upperR.rotation.z = 0.68;
+
+      wings.midL.position.set(-0.36, 0.22, -0.15);
+      wings.midR.position.set(0.36, 0.22, -0.15);
+
+      wings.lowL.position.set(-0.26, -0.28, -0.12);
+      wings.lowR.position.set(0.26, -0.28, -0.12);
+      wings.lowL.rotation.z = 0.62;
+      wings.lowR.rotation.z = -0.62;
+
+      Object.values(wings).forEach((w) => group.add(w));
+
+      // Subtle radiant aura underneath each Living Creature
+      const aura = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: goldGlowTex,
+          blending: THREE.AdditiveBlending,
+          transparent: true,
+          opacity: 0.48,
+          depthWrite: false
+        })
+      );
+      aura.scale.set(4.2, 4.2, 1);
+      group.add(aura);
+
+      scene.add(group);
+      livingCreatures.push({
+        id: cfg.id,
+        name: cfg.name,
+        group,
+        basePos: cfg.pos.clone(),
+        wings,
+        aura,
+        phase: idx * 1.57
+      });
+    });
+
+    // =========================================================================
+    // 11. TWENTY-FOUR THRONES & TWENTY-FOUR ELDERS (啟 4:4, 4:9-11 二十四位長老)
+    // =========================================================================
+    function createGoldenCrown() {
+      const crown = new THREE.Group();
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.22, 0.13, 18, 1, true), crownGoldMat);
+      crown.add(band);
+
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.025, 8, 20), crownGoldMat);
+      rim.rotation.x = Math.PI / 2;
+      rim.position.y = -0.06;
+      crown.add(rim);
+
+      // 6 Crown Spikes with jewel tips
+      for (let p = 0; p < 6; p++) {
+        const a = (p / 6) * Math.PI * 2;
+        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.18, 4), crownGoldMat);
+        spike.position.set(Math.cos(a) * 0.23, 0.13, Math.sin(a) * 0.23);
+        crown.add(spike);
+      }
+      return crown;
+    }
+
+    const elders = [];
+    const elderRingRadius = 16.5;
+
+    // 12 Elders on Left Arc, 12 Elders on Right Arc (preserving open ceremonial axis from Heaven's Door)
+    for (let i = 0; i < 24; i++) {
+      const isRightSide = i >= 12;
+      const sideIdx = i % 12;
+      const deg = 20 + (sideIdx / 11) * 144; // 20° .. 164°
+      const angle = THREE.MathUtils.degToRad(isRightSide ? deg : -deg);
+
+      const ex = Math.sin(angle) * elderRingRadius;
+      const ez = Math.cos(angle) * elderRingRadius - 1.0;
+
+      const station = new THREE.Group();
+      station.position.set(ex, 0, ez);
+      station.lookAt(0, 0, -1.2); // Every Elder faces the Throne!
+
+      // Elder's Throne (二十四個座位)
+      const throneChair = new THREE.Group();
+      const pedestal = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.22, 1.38), whiteMarbleMat);
+      pedestal.position.y = 0.11;
+      pedestal.receiveShadow = true;
+      throneChair.add(pedestal);
+
+      const chairSeat = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.62, 0.96), whiteMarbleMat);
+      chairSeat.position.set(0, 0.52, -0.1);
+      chairSeat.castShadow = true;
+      throneChair.add(chairSeat);
+
+      const chairBack = new THREE.Mesh(new THREE.BoxGeometry(1.08, 1.85, 0.18), whiteMarbleMat);
+      chairBack.position.set(0, 1.55, -0.52);
+      chairBack.castShadow = true;
+      throneChair.add(chairBack);
+
+      const chairGoldTrim = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.14, 0.22), goldMat);
+      chairGoldTrim.position.set(0, 2.52, -0.52);
+      throneChair.add(chairGoldTrim);
+
+      [-0.48, 0.48].forEach((ax) => {
+        const armrest = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.42, 0.88), goldMat);
+        armrest.position.set(ax, 0.95, -0.08);
+        throneChair.add(armrest);
+      });
+      station.add(throneChair);
+
+      // Articulated Elder Figure in White Robes (身穿白衣的長老)
+      const figureRoot = new THREE.Group();
+      figureRoot.position.set(0, 0.22, 0.18);
+      station.add(figureRoot);
+
+      // Lower draped white skirt/legs
+      const lowerRobe = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.46, 0.92, 14), whiteRobeMat);
+      lowerRobe.position.set(0, 0.46, 0.08);
+      lowerRobe.castShadow = true;
+      figureRoot.add(lowerRobe);
+
+      // Upper Torso Pivot (allows bowing forward in prostration!)
+      const upperBody = new THREE.Group();
+      upperBody.position.set(0, 0.88, 0.0);
+      figureRoot.add(upperBody);
+
+      const torsoMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.35, 0.96, 14), whiteRobeMat);
+      torsoMesh.position.y = 0.46;
+      torsoMesh.castShadow = true;
+      upperBody.add(torsoMesh);
+
+      // Golden Priestly Sash across chest
+      const sash = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.035, 8, 20), goldMat);
+      sash.rotation.x = Math.PI * 0.36;
+      sash.rotation.y = 0.35;
+      sash.position.y = 0.55;
+      upperBody.add(sash);
+
+      // Head + White Beard
+      const head = new THREE.Mesh(
+        new THREE.SphereGeometry(0.23, 16, 14),
+        new THREE.MeshStandardMaterial({ color: 0xf1dcc9, roughness: 0.55 })
+      );
+      head.position.y = 1.14;
+      upperBody.add(head);
+
+      const beard = new THREE.Mesh(
+        new THREE.ConeGeometry(0.16, 0.38, 10),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.6 })
+      );
+      beard.rotation.x = Math.PI;
+      beard.position.set(0, 0.96, 0.14);
+      upperBody.add(beard);
+
+      // Articulated Sleeved Arms
+      const arms = [];
+      [-0.34, 0.34].forEach((sx) => {
+        const armPivot = new THREE.Group();
+        armPivot.position.set(sx, 0.82, 0.02);
+        const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.15, 0.68, 10), whiteRobeMat);
+        sleeve.position.set(0, -0.26, 0.18);
+        sleeve.rotation.x = -0.75;
+        armPivot.add(sleeve);
+        upperBody.add(armPivot);
+        arms.push(armPivot);
+      });
+
+      // Detachable Golden Crown (頭上戴著金冠冕 -> 敬拜時放在寶座前!)
+      const crown = createGoldenCrown();
+      station.add(crown);
+
+      // Local-space positions for Crown on head vs cast before the Throne on the Crystal Sea
+      const crownSeatedLocal = new THREE.Vector3(0, 2.52, 0.18);
+      const castDistance = 5.8; // Lands at radius ~ 10.7 around Throne
+      const crownCastLocal = new THREE.Vector3(0, 0.14, castDistance);
+      crown.position.copy(crownSeatedLocal);
+
+      scene.add(station);
+      elders.push({
+        station,
+        figureRoot,
+        upperBody,
+        arms,
+        crown,
+        crownSeatedLocal,
+        crownCastLocal,
+        phase: i * 0.26
+      });
+    }
+
+    // =========================================================================
+    // 12. OPEN DOOR IN HEAVEN (啟 4:1 我觀看，見天上有門開了)
+    // =========================================================================
+    const doorGroup = new THREE.Group();
+    doorGroup.position.set(0, 0, 32.5);
+    scene.add(doorGroup);
+
+    // Tall Celestial Portal Columns & Architrave
+    [-3.6, 3.6].forEach((x) => {
+      const colBase = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.8, 1.2), goldMat);
+      colBase.position.set(x, 0.4, 0);
+      doorGroup.add(colBase);
+
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 11.2, 20), whiteMarbleMat);
+      col.position.set(x, 6.0, 0);
+      doorGroup.add(col);
+
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.65, 1.15), goldMat);
+      cap.position.set(x, 11.8, 0);
+      doorGroup.add(cap);
+    });
+
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(9.0, 0.9, 1.2), goldMat);
+    lintel.position.set(0, 12.5, 0);
+    doorGroup.add(lintel);
+
+    const portalArch = new THREE.Mesh(
+      new THREE.TorusGeometry(3.6, 0.28, 16, 48, Math.PI),
+      crownGoldMat
+    );
+    portalArch.position.set(0, 12.5, 0);
+    doorGroup.add(portalArch);
+
+    // Two Towering Golden-Crystal Doors Swung Open Inward
+    [-1, 1].forEach((side) => {
+      const hinge = new THREE.Group();
+      hinge.position.set(side * 3.2, 0.4, 0);
+      hinge.rotation.y = side * 0.92; // Swung wide open!
+
+      const leaf = new THREE.Mesh(
+        new THREE.BoxGeometry(3.1, 11.2, 0.18),
+        new THREE.MeshPhysicalMaterial({
+          color: 0xfde68a,
+          metalness: 0.72,
+          roughness: 0.18,
+          emissive: 0x92400e,
+          emissiveIntensity: 0.38
+        })
+      );
+      leaf.position.set(-side * 1.55, 5.6, 0);
+      hinge.add(leaf);
+      doorGroup.add(hinge);
+    });
+
+    // Volumetric Light Threshold Sheet inside the Open Door
+    const portalBeam = new THREE.Mesh(
+      new THREE.PlaneGeometry(6.4, 11.6),
+      new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        vertexShader: `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          varying vec2 vUv;
+          void main() {
+            float cx = 1.0 - abs(vUv.x - 0.5) * 2.0;
+            float cy = smoothstep(0.0, 0.2, vUv.y) * smoothstep(1.0, 0.65, vUv.y);
+            float intensity = pow(cx, 1.8) * cy * 0.36;
+            gl_FragColor = vec4(vec3(1.0, 0.92, 0.68), intensity);
+          }
+        `
+      })
+    );
+    portalBeam.position.set(0, 6.1, 0);
+    doorGroup.add(portalBeam);
+
+    // =========================================================================
+    // 13. LIGHTNING BOLTS FROM THE THRONE (啟 4:5 有閃電、聲音、雷轟從寶座中發出)
+    // =========================================================================
+    const activeBolts = [];
+
+    function spawnLightningBurst() {
+      const boltCount = 3 + Math.floor(Math.random() * 3);
+      for (let b = 0; b < boltCount; b++) {
+        const start = new THREE.Vector3(
+          (Math.random() - 0.5) * 2.2,
+          5.2 + Math.random() * 2.8,
+          -1.2 + (Math.random() - 0.5) * 1.5
+        );
+        const angle = Math.random() * Math.PI * 2;
+        const reach = 9 + Math.random() * 11;
+        const end = new THREE.Vector3(
+          Math.cos(angle) * reach,
+          0.4 + Math.random() * 8.5,
+          Math.sin(angle) * reach - 1.2
+        );
+
+        const segments = 12;
+        const points = [];
+        for (let s = 0; s <= segments; s++) {
+          const t = s / segments;
+          const pt = new THREE.Vector3().lerpVectors(start, end, t);
+          if (s > 0 && s < segments) {
+            const jitter = (1 - Math.abs(t - 0.5) * 1.5) * 1.45;
+            pt.x += (Math.random() - 0.5) * jitter;
+            pt.y += (Math.random() - 0.5) * jitter;
+            pt.z += (Math.random() - 0.5) * jitter;
+          }
+          points.push(pt);
+        }
+
+        const curve = new THREE.CatmullRomCurve3(points);
+        const geo = new THREE.TubeGeometry(curve, 20, 0.055, 6, false);
+        const mat = new THREE.MeshBasicMaterial({
+          color: b % 2 === 0 ? 0xe0f2fe : 0xfef08a,
+          transparent: true,
+          opacity: 1.0,
+          blending: THREE.AdditiveBlending
+        });
+        const boltMesh = new THREE.Mesh(geo, mat);
+        scene.add(boltMesh);
+        activeBolts.push({ mesh: boltMesh, life: 0.28 + Math.random() * 0.18, maxLife: 0.42 });
+      }
+
+      lightningFlashLight.intensity = 110;
+      skyUniforms.uFlash.value = 1.0;
+      seaUniforms.uFlash.value = 1.0;
+      audio.playThunder();
+    }
+
+    // Ambient Rising Incense / Golden Mote Particles
+    const moteCount = 320;
+    const moteGeo = new THREE.BufferGeometry();
+    const motePos = new Float32Array(moteCount * 3);
+    const moteSpeeds = new Float32Array(moteCount);
+    for (let i = 0; i < moteCount; i++) {
+      const r = 2.5 + Math.random() * 24;
+      const a = Math.random() * Math.PI * 2;
+      motePos[i * 3] = Math.cos(a) * r;
+      motePos[i * 3 + 1] = Math.random() * 16;
+      motePos[i * 3 + 2] = Math.sin(a) * r;
+      moteSpeeds[i] = 0.4 + Math.random() * 0.9;
+    }
+    moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+    const motes = new THREE.Points(
+      moteGeo,
+      new THREE.PointsMaterial({
+        map: goldGlowTex,
+        size: 0.38,
+        transparent: true,
+        opacity: 0.65,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    scene.add(motes);
+
+    // =========================================================================
+    // 14. 3D FLOATING HOTSPOT PINS (場景空間互動標籤)
+    // =========================================================================
+    const labelsLayer = document.getElementById('labels-layer');
+    const hotspots = [
+      { label: '寶座：碧玉與紅寶石榮光 (4:2-3)', pos: new THREE.Vector3(0, 9.2, -1.2), preset: 'throne' },
+      { label: '綠寶石彩虹 (4:3)', pos: new THREE.Vector3(6.8, 7.6, -1.2), preset: 'throne' },
+      { label: '七盞火燈：神的七靈 (4:5)', pos: new THREE.Vector3(0, 3.65, 5.6), preset: 'lamps' },
+      { label: '水晶玻璃海 (4:6)', pos: new THREE.Vector3(-4.2, 0.55, 10.5), preset: 'sea' },
+      { label: '六翼四活物 (4:6-8)', pos: new THREE.Vector3(5.8, 5.8, 4.4), preset: 'creatures' },
+      { label: '二十四位長老與金冠冕 (4:4)', pos: new THREE.Vector3(-14.6, 3.4, 6.2), preset: 'elders' },
+      { label: '天上敞開的門 (4:1)', pos: new THREE.Vector3(0, 13.4, 32.5), preset: 'door' }
+    ];
+
+    let showLabels = true;
+    const hotspotElements = hotspots.map((h) => {
+      const el = document.createElement('div');
+      el.className = 'hotspot-label';
+      el.innerHTML = `<span class="hotspot-dot"></span><span>${h.label}</span>`;
+      el.addEventListener('click', () => goToPreset(h.preset));
+      labelsLayer.appendChild(el);
+      return { ...h, el };
+    });
+
+    // =========================================================================
+    // 15. CAMERA TRANSITION & WORSHIP STATE CONTROLLER
+    // =========================================================================
+    const camAnim = {
+      active: false,
+      startPos: new THREE.Vector3(),
+      endPos: new THREE.Vector3(),
+      startTarget: new THREE.Vector3(),
+      endTarget: new THREE.Vector3(),
+      progress: 0,
+      duration: 1.5
+    };
+
+    function flyCameraTo(pos, target, duration = 1.5) {
+      camAnim.startPos.copy(camera.position);
+      camAnim.endPos.copy(pos);
+      camAnim.startTarget.copy(controls.target);
+      camAnim.endTarget.copy(target);
+      camAnim.progress = 0;
+      camAnim.duration = duration;
+      camAnim.active = true;
+    }
+
+    // Cancel camera tween if user manually drags OrbitControls
+    controls.addEventListener('start', () => {
+      camAnim.active = false;
+    });
+
+    const cardTitle = document.getElementById('card-title');
+    const cardRef = document.getElementById('card-ref');
+    const cardVerse = document.getElementById('card-verse');
+    const cardNote = document.getElementById('card-note');
+    const subBtnsContainer = document.getElementById('creature-sub-btns');
+    const presetButtons = document.querySelectorAll('.preset-btn');
+    const creatureSubBtns = document.querySelectorAll('.sub-btn');
+
+    function updateScriptureCard(info, showCreatureSubs = false) {
+      cardTitle.textContent = info.title;
+      cardRef.textContent = info.ref;
+      cardVerse.textContent = info.verse;
+      cardNote.textContent = info.note;
+      subBtnsContainer.classList.toggle('show', showCreatureSubs);
+      if (!showCreatureSubs) {
+        creatureSubBtns.forEach((b) => b.classList.remove('active'));
+      }
+    }
+
+    function goToPreset(key) {
+      const p = PRESETS[key];
+      if (!p) return;
+
+      presetButtons.forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.preset === key);
+      });
+
+      updateScriptureCard(p, key === 'creatures');
+      flyCameraTo(p.pos, p.target, 1.55);
+
+      if (key === 'lamps') {
+        setTimeout(() => spawnLightningBurst(), 550);
+      } else if (key === 'worship') {
+        triggerWorshipSequence();
+      }
+    }
+
+    presetButtons.forEach((btn) => {
+      btn.addEventListener('click', () => goToPreset(btn.dataset.preset));
+    });
+
+    // Individual Living Creature Close-Up Inspection
+    creatureSubBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cid = btn.dataset.creature;
+        creatureSubBtns.forEach((b) => b.classList.toggle('active', b === btn));
+        const found = livingCreatures.find((c) => c.id === cid);
+        if (!found) return;
+        const info = CREATURE_INFO[cid];
+        updateScriptureCard(info, true);
+        btn.classList.add('active');
+
+        const offset = found.basePos.clone().normalize().multiplyScalar(4.4);
+        const camDest = found.basePos.clone().add(new THREE.Vector3(offset.x * 0.65, 1.35, 4.6));
+        flyCameraTo(camDest, found.basePos.clone().add(new THREE.Vector3(0, 0.45, 0)), 1.3);
+      });
+    });
+
+    // WORSHIP SEQUENCE STATE (四活物讚美 + 二十四位長老俯伏拋金冠冕)
+    const worshipBanner = document.getElementById('worship-banner');
+    const chantSpeaker = document.getElementById('chant-speaker');
+    const chantText = document.getElementById('chant-text');
+
+    const worshipState = {
+      active: false,
+      timer: 0,
+      duration: 9.5,
+      bowFactor: 0 // 0 = seated wearing crowns, 1 = prostrated & crowns before Throne
+    };
+
+    function triggerWorshipSequence() {
+      worshipState.active = true;
+      worshipState.timer = 0;
+      seaUniforms.uWorshipWave.value = 0.0;
+      audio.playWorshipChord();
+
+      chantSpeaker.textContent = '四活物拍翼高唱 (啟示錄 4:8)';
+      chantText.textContent = '「聖哉！聖哉！聖哉！主神是昔在、今在、以後永在的全能者。」';
+      worshipBanner.classList.add('visible');
+    }
+
+    // Top Action Buttons
+    document.getElementById('btn-worship').addEventListener('click', () => {
+      triggerWorshipSequence();
+    });
+
+    document.getElementById('btn-lightning').addEventListener('click', () => {
+      spawnLightningBurst();
+    });
+
+    const btnOrbit = document.getElementById('btn-orbit');
+    btnOrbit.addEventListener('click', () => {
+      controls.autoRotate = !controls.autoRotate;
+      btnOrbit.classList.toggle('active', controls.autoRotate);
+    });
+
+    const btnLabels = document.getElementById('btn-labels');
+    btnLabels.addEventListener('click', () => {
+      showLabels = !showLabels;
+      btnLabels.classList.toggle('active', showLabels);
+      labelsLayer.style.display = showLabels ? 'block' : 'none';
+    });
+
+    const btnSound = document.getElementById('btn-sound');
+    btnSound.addEventListener('click', () => {
+      const on = audio.toggle();
+      btnSound.classList.toggle('active', on);
+      btnSound.textContent = on ? '🔊 音效開啟中' : '🔇 開啟音效';
+    });
+
+    const hud = document.getElementById('hud');
+    const btnUi = document.getElementById('btn-ui');
+    btnUi.addEventListener('click', () => {
+      const hidden = hud.classList.toggle('minimal');
+      labelsLayer.style.opacity = hidden ? '0' : '1';
+      labelsLayer.style.pointerEvents = hidden ? 'none' : 'none';
+      btnUi.textContent = hidden ? '👁️ 顯示介面' : '👁️ 隱藏介面';
+    });
+
+    // =========================================================================
+    // 16. MAIN ANIMATION LOOP
+    // =========================================================================
+    const clock = new THREE.Clock();
+    let nextAutoLightning = 5.5;
+
+    function smoothstep(edge0, edge1, x) {
+      const t = THREE.MathUtils.clamp((x - edge0) / (edge1 - edge0), 0, 1);
+      return t * t * (3 - 2 * t);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.getElapsedTime();
+
+      // Update Shader Uniforms
+      skyUniforms.uTime.value = elapsed;
+      seaUniforms.uTime.value = elapsed;
+      rainbowUniforms.uTime.value = elapsed;
+      flameUniforms.uTime.value = elapsed;
+
+      // Decay Lightning Flash
+      if (lightningFlashLight.intensity > 0.1) {
+        lightningFlashLight.intensity *= Math.pow(0.015, dt);
+      } else {
+        lightningFlashLight.intensity = 0;
+      }
+      skyUniforms.uFlash.value = Math.max(0, skyUniforms.uFlash.value - dt * 2.8);
+      seaUniforms.uFlash.value = Math.max(0, seaUniforms.uFlash.value - dt * 2.5);
+
+      // Periodic Throne Lightning (啟 4:5)
+      nextAutoLightning -= dt;
+      if (nextAutoLightning <= 0) {
+        spawnLightningBurst();
+        nextAutoLightning = 6.5 + Math.random() * 6.0;
+      }
+
+      // Update Active Lightning Bolt Meshes
+      for (let i = activeBolts.length - 1; i >= 0; i--) {
+        const b = activeBolts[i];
+        b.life -= dt;
+        if (b.life <= 0) {
+          scene.remove(b.mesh);
+          b.mesh.geometry.dispose();
+          b.mesh.material.dispose();
+          activeBolts.splice(i, 1);
+        } else {
+          b.mesh.material.opacity = b.life / b.maxLife;
+        }
+      }
+
+      // Animate Jasper & Sardius Glory Core on the Throne
+      const pulse = 0.5 + 0.5 * Math.sin(elapsed * 2.1);
+      sardiusCore.rotation.y = elapsed * 0.45;
+      jasperShell.rotation.y = -elapsed * 0.28;
+      jasperShell.rotation.z = Math.sin(elapsed * 0.5) * 0.12;
+      throneCoreLight.intensity = 44 + pulse * 14 + worshipState.bowFactor * 18;
+
+      gloryRings[0].rotation.x = elapsed * 0.55;
+      gloryRings[0].rotation.y = elapsed * 0.32;
+      gloryRings[1].rotation.y = -elapsed * 0.48;
+      gloryRings[1].rotation.z = elapsed * 0.36;
+      gloryRings[2].rotation.x = -elapsed * 0.29;
+      gloryRings[2].rotation.z = -elapsed * 0.44;
+
+      // Update Orbiting Emerald Rainbow Particles
+      const rbAttr = rainbowParticlesGeo.attributes.position;
+      for (let i = 0; i < rbCount; i++) {
+        const a = ((rbAngles[i] + elapsed * 0.14) % (Math.PI * 1.18)) - Math.PI * 0.09;
+        const r = 7.8 + rbOffsets[i * 3];
+        rbAttr.setXYZ(
+          i,
+          Math.cos(a) * r,
+          Math.sin(a) * r + rbOffsets[i * 3 + 1],
+          rbOffsets[i * 3 + 2]
+        );
+      }
+      rbAttr.needsUpdate = true;
+
+      // Flicker Seven Fire Lamp Lights
+      lampLights.forEach((l) => {
+        l.light.intensity = 6.0 + Math.sin(elapsed * 9.5 + l.phase) * 1.1 + Math.cos(elapsed * 15.0 + l.phase) * 0.6;
+      });
+
+      // Animate Worship Sequence (啟 4:8-11)
+      if (worshipState.active) {
+        worshipState.timer += dt;
+        const t = worshipState.timer;
+
+        if (t > 2.6 && t < 7.8) {
+          chantSpeaker.textContent = '二十四位長老俯伏敬拜、獻上金冠冕 (啟示錄 4:10-11)';
+          chantText.textContent = '「我們的主，我們的神，你是配得榮耀、尊貴、權柄的；因為你創造了萬物！」';
+        }
+
+        // Smooth prostration envelope: bow in [0.6..2.4s], hold [2.4..7.2s], return [7.2..9.2s]
+        if (t < 2.4) {
+          worshipState.bowFactor = smoothstep(0.4, 2.3, t);
+        } else if (t < 7.2) {
+          worshipState.bowFactor = 1.0;
+        } else if (t < worshipState.duration) {
+          worshipState.bowFactor = 1.0 - smoothstep(7.2, 9.2, t);
+        } else {
+          worshipState.active = false;
+          worshipState.bowFactor = 0;
+          worshipBanner.classList.remove('visible');
+          seaUniforms.uWorshipWave.value = -10.0;
+        }
+
+        if (seaUniforms.uWorshipWave.value >= 0) {
+          seaUniforms.uWorshipWave.value = Math.min(1.2, t / 4.2);
+        }
+      }
+
+      // Animate Four Living Creatures (hovering & beating all 6 wings)
+      const wingSpeed = worshipState.active ? 5.2 : 2.5;
+      livingCreatures.forEach((c) => {
+        c.group.position.y = c.basePos.y + Math.sin(elapsed * 1.6 + c.phase) * 0.24 + worshipState.bowFactor * 0.45;
+        const flapMid = Math.sin(elapsed * wingSpeed + c.phase) * (0.38 + worshipState.bowFactor * 0.22);
+        const flapUp = Math.sin(elapsed * wingSpeed + c.phase - 0.5) * 0.22;
+        const flapLow = Math.cos(elapsed * wingSpeed + c.phase) * 0.18;
+
+        c.wings.midL.rotation.y = flapMid;
+        c.wings.midR.rotation.y = -flapMid;
+        c.wings.upperL.rotation.y = flapUp;
+        c.wings.upperR.rotation.y = -flapUp;
+        c.wings.lowL.rotation.y = flapLow;
+        c.wings.lowR.rotation.y = -flapLow;
+        c.aura.material.opacity = 0.45 + worshipState.bowFactor * 0.42;
+      });
+
+      // Animate 24 Elders (seated gentle breathing + full prostration & golden crown casting!)
+      const b = worshipState.bowFactor;
+      elders.forEach((e) => {
+        const idleSway = Math.sin(elapsed * 1.2 + e.phase) * 0.03 * (1 - b);
+        // Step forward off the throne onto the Crystal Sea and bow deeply
+        e.figureRoot.position.z = 0.18 + b * 1.25;
+        e.figureRoot.position.y = 0.22 - b * 0.18;
+        e.upperBody.rotation.x = idleSway + b * 1.22;
+
+        // Raise & stretch hands forward in worship
+        e.arms[0].rotation.x = -b * 0.95;
+        e.arms[1].rotation.x = -b * 0.95;
+
+        // Golden Crown glides in a graceful parabolic arc from head to Crystal Sea before the Throne!
+        e.crown.position.lerpVectors(e.crownSeatedLocal, e.crownCastLocal, b);
+        e.crown.position.y += Math.sin(b * Math.PI) * 1.35;
+        e.crown.rotation.y = b * Math.PI * 2;
+      });
+
+      // Animate Rising Golden Dust Motes
+      const mPos = moteGeo.attributes.position;
+      for (let i = 0; i < moteCount; i++) {
+        let y = mPos.getY(i) + moteSpeeds[i] * dt;
+        if (y > 18) y = 0.2;
+        mPos.setY(i, y);
+      }
+      mPos.needsUpdate = true;
+
+      // Smooth Camera Preset Flight
+      if (camAnim.active) {
+        camAnim.progress += dt / camAnim.duration;
+        const ease = smoothstep(0, 1, camAnim.progress);
+        camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+        controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+        if (camAnim.progress >= 1) {
+          camAnim.active = false;
+        }
+      }
+
+      controls.update();
+
+      // Update 3D Floating Hotspot Screen Positions (with edge & UI-card collision avoidance)
+      if (showLabels && !hud.classList.contains('minimal')) {
+        const w = window.innerWidth;
+        const hScreen = window.innerHeight;
+        const halfW = w / 2;
+        const halfH = hScreen / 2;
+
+        const uiBlockers = [
+          document.getElementById('ui-title-block'),
+          document.getElementById('ui-top-actions'),
+          document.getElementById('ui-scripture-card'),
+          document.getElementById('preset-bar')
+        ];
+        if (worshipState.active) {
+          uiBlockers.push(worshipBanner);
+        }
+        const blockerRects = uiBlockers
+          .filter(Boolean)
+          .map((el) => el.getBoundingClientRect());
+
+        hotspotElements.forEach((h) => {
+          const projected = h.pos.clone().project(camera);
+          const dist = camera.position.distanceTo(h.pos);
+          const sx = projected.x * halfW + halfW;
+          const sy = -projected.y * halfH + halfH;
+          const labelHalfW = (h.el.offsetWidth || 140) * 0.5 + 8;
+          const labelHalfH = (h.el.offsetHeight || 28) * 0.5 + 6;
+
+          const outOfSafeBounds =
+            projected.z > 1.0 ||
+            dist > 62 ||
+            sx - labelHalfW < 10 ||
+            sx + labelHalfW > w - 10 ||
+            sy - labelHalfH < 10 ||
+            sy + labelHalfH > hScreen - 10;
+
+          let hitsUi = false;
+          if (!outOfSafeBounds) {
+            for (let r = 0; r < blockerRects.length; r++) {
+              const rect = blockerRects[r];
+              if (
+                sx + labelHalfW > rect.left &&
+                sx - labelHalfW < rect.right &&
+                sy + labelHalfH > rect.top &&
+                sy - labelHalfH < rect.bottom
+              ) {
+                hitsUi = true;
+                break;
+              }
+            }
+          }
+
+          if (outOfSafeBounds || hitsUi) {
+            h.el.style.opacity = '0';
+            h.el.style.pointerEvents = 'none';
+          } else {
+            h.el.style.left = `${sx}px`;
+            h.el.style.top = `${sy}px`;
+            h.el.style.opacity = '1';
+            h.el.style.pointerEvents = 'auto';
+          }
+        });
+      }
+
+      composer.render();
+    }
+
+    // Handle Window Resize
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      composer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Hide Loading Screen & Start Render Loop
+    requestAnimationFrame(() => {
+      animate();
+      setTimeout(() => {
+        document.getElementById('loading-screen').classList.add('hidden');
+      }, 450);
+    });
+  </script>
+</body>
+</html>
